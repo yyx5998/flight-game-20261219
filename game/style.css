@@ -1,0 +1,298 @@
+/* Emberwing Courier — page frame, menu overlay and touch deck.
+   The game itself (terrain, aircraft, instruments) is drawn on canvas. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #101c26;
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #f4ead8;
+  overflow: hidden;
+}
+
+#stage { height: 100dvh; display: flex; flex-direction: column; }
+
+#viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #79a6c8;
+}
+
+#sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- menu overlay ---------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: clamp(10px, 3vw, 44px);
+  background: linear-gradient(90deg, rgba(9, 20, 30, .72) 0%, rgba(9, 20, 30, .38) 55%, rgba(9, 20, 30, 0) 82%);
+  overflow-y: auto;
+}
+
+.panel { max-width: 560px; width: 100%; }
+
+.eyebrow {
+  letter-spacing: .34em;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffcf87;
+  margin: 0 0 8px;
+}
+
+h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 4.6vw, 52px);
+  line-height: 1.08;
+  margin: 0 0 10px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .45);
+}
+
+.lede { font-size: clamp(14px, 1.7vw, 17px); line-height: 1.5; margin: 0 0 16px; color: #f7ecd4; }
+
+#missions { display: grid; gap: 10px; margin-bottom: 14px; }
+
+.mission {
+  text-align: left;
+  border: 1px solid rgba(255, 207, 135, .55);
+  background: rgba(13, 30, 44, .78);
+  color: #f4ead8;
+  border-radius: 14px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font: inherit;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+}
+
+.mission:hover, .mission:focus-visible {
+  background: rgba(38, 68, 92, .92);
+  border-color: #ffcf87;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.mission .m-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.mission .m-name { font-weight: 800; font-size: 17px; }
+.mission .m-stars { color: #ffcf87; letter-spacing: .18em; white-space: nowrap; }
+.mission .m-desc { display: block; font-size: 13.5px; line-height: 1.45; color: #d9e4ea; margin-top: 3px; }
+.mission .m-meta { display: block; font-size: 12px; color: #a9c2d2; margin-top: 5px; letter-spacing: .04em; }
+
+.controls-card {
+  background: rgba(9, 20, 30, .66);
+  border: 1px solid rgba(244, 234, 216, .22);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #e8eef2;
+}
+
+.controls-card b {
+  display: inline-block;
+  min-width: 1.7em;
+  text-align: center;
+  background: #f4ead8;
+  color: #18303f;
+  border-radius: 5px;
+  padding: 0 5px;
+  margin-right: 2px;
+  font-size: 12px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+
+.tiny { font-size: 12px; color: #b9cdd9; margin: 10px 2px 0; }
+
+/* ---------- centre banner (pause / result) ---------- */
+
+#banner {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  background: rgba(10, 24, 36, .88);
+  border: 1px solid rgba(255, 207, 135, .6);
+  border-radius: 18px;
+  padding: 22px 30px;
+  text-align: center;
+  max-width: min(92vw, 520px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+  z-index: 5;
+}
+
+#banner h2 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 30px; }
+#banner p { margin: 4px 0; line-height: 1.55; font-size: 15px; }
+#banner .stars { font-size: 30px; color: #ffcf87; letter-spacing: .25em; margin: 6px 0; }
+#banner button {
+  font: inherit;
+  font-weight: 700;
+  margin: 12px 5px 0;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid #ffcf87;
+  background: #e8873a;
+  color: #fff7e8;
+  cursor: pointer;
+}
+#banner button.ghost { background: transparent; color: #ffcf87; }
+#banner button:hover { filter: brightness(1.1); }
+
+/* ---------- touch deck: below the picture, always ---------- */
+
+#touchdeck { display: none; }
+
+/* On touch devices the deck is a solid cockpit panel under the
+   viewport (in normal flow, never overlaid on the picture), so the
+   player's thumbs work at the bottom of the screen and never cover
+   the aeroplane. */
+body.touch.playing #touchdeck {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:
+    linear-gradient(180deg, rgba(255, 207, 135, .16), rgba(255, 207, 135, 0) 3px),
+    linear-gradient(180deg, #1d3448, #12222f 70%);
+  border-top: 1px solid rgba(255, 207, 135, .45);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, .35);
+  z-index: 4;
+}
+
+.stick-zone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; color: #fff3da; font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; touch-action: none; user-select: none;
+  -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+
+.stick-base {
+  width: min(34vw, 168px); height: min(34vw, 168px);
+  min-width: 118px; min-height: 118px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 243, 218, .55);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 217, 160, .20), rgba(10, 24, 36, .12) 62%),
+    rgba(10, 24, 36, .5);
+  box-shadow: inset 0 3px 14px rgba(0, 0, 0, .5), 0 2px 0 rgba(255, 243, 218, .18);
+  position: relative;
+  touch-action: none;
+}
+
+.stick-arrow {
+  position: absolute; color: rgba(255, 243, 218, .55);
+  font-size: 13px; line-height: 1; pointer-events: none;
+}
+.stick-arrow.up { top: 7px; left: 50%; transform: translateX(-50%); }
+.stick-arrow.down { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.stick-arrow.left { left: 8px; top: 50%; transform: translateY(-50%); }
+.stick-arrow.right { right: 8px; top: 50%; transform: translateY(-50%); }
+
+.stick-knob {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ffe3b0, #e8873a 68%, #c96a28);
+  border: 2px solid rgba(255, 243, 218, .8);
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; color: #fff7e8; pointer-events: none;
+}
+
+.throttle-zone {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; padding: 0 6px;
+}
+.thr-label { color: #fff3da; font-size: 13px; font-weight: 700; letter-spacing: .2em; }
+.thr-pct { color: #ffcf87; font-size: 13px; font-weight: 800; min-height: 1.1em; }
+
+.thr-track {
+  width: 46px; flex: 1; min-height: 104px;
+  border-radius: 23px;
+  border: 2px solid rgba(255, 243, 218, .55);
+  background: rgba(10, 24, 36, .55);
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, .55);
+  position: relative;
+  touch-action: none;
+}
+
+.thr-fill {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 12%;
+  border-radius: 0 0 21px 21px;
+  background: linear-gradient(180deg, #ffd9a0, #e8873a 70%, #c96a28);
+}
+
+.thr-knob {
+  position: absolute;
+  left: 50%; bottom: 12%;
+  width: 58px; height: 30px;
+  transform: translate(-50%, 50%);
+  border-radius: 15px;
+  background: linear-gradient(180deg, #fff3da, #e8d9b8);
+  border: 2px solid rgba(120, 84, 40, .55);
+  box-shadow: 0 4px 12px rgba(0,0,0,.45);
+  pointer-events: none;
+}
+.thr-knob::after {
+  content: ""; position: absolute; left: 12px; right: 12px; top: 50%;
+  height: 3px; margin-top: -1.5px; border-radius: 2px; background: #c96a28;
+}
+
+.touch-buttons {
+  display: flex; flex-direction: column; justify-content: center; gap: 12px;
+}
+
+.touch-buttons button {
+  font: inherit;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .12em;
+  padding: 16px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 207, 135, .8);
+  background: rgba(13, 30, 44, .72);
+  color: #fff3da;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35);
+}
+
+.touch-buttons button:active { background: #e8873a; }
+
+/* Portrait phones: picture fills the top, controls below it. */
+@media (orientation: portrait) and (max-width: 720px) {
+  .overlay { align-items: flex-start; background: linear-gradient(180deg, rgba(9,20,30,.78), rgba(9,20,30,.45)); }
+  h1 { font-size: 30px; }
+}
+
+/* Short landscape phones: keep the deck compact so the picture
+   still gets most of the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch.playing #touchdeck { padding: 6px 14px calc(6px + env(safe-area-inset-bottom)); }
+  .stick-base { width: 104px; height: 104px; min-width: 104px; min-height: 104px; }
+  .stick-knob { width: 48px; height: 48px; font-size: 20px; }
+  #stick-label, .thr-label { display: none; }
+  .thr-track { min-height: 76px; }
+  .touch-buttons button { padding: 10px 16px; font-size: 14px; }
+}

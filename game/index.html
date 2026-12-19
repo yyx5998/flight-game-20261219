@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Emberwing Courier — a valley flight game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <section id="viewport">
+    <canvas id="sky" width="1280" height="800"></canvas>
+
+    <div id="menu" class="overlay">
+      <div class="panel">
+        <p class="eyebrow" id="menu-eyebrow">EMBERWING COURIER</p>
+        <h1 id="menu-title">Fly the morning post<br>over Larkspur Valley</h1>
+        <p class="lede" id="menu-lede">Thread the glowing rings, gather lost parcels,
+          mind your fuel and hull, then bring her home to the runway.</p>
+        <div id="missions"></div>
+        <div class="controls-card" id="controls-card"></div>
+        <p class="tiny" id="menu-tiny"></p>
+      </div>
+    </div>
+
+    <div id="banner" class="hidden"></div>
+  </section>
+
+  <!-- Touch controls live BELOW the picture, like every phone game:
+       big slide pad on the left, throttle slider in the middle,
+       brake / pause on the right. -->
+  <div id="touchdeck" aria-hidden="true">
+    <div class="stick-zone" id="stick-zone">
+      <div class="stick-base">
+        <span class="stick-arrow up">▲</span>
+        <span class="stick-arrow down">▼</span>
+        <span class="stick-arrow left">◀</span>
+        <span class="stick-arrow right">▶</span>
+        <div class="stick-knob" id="stick-knob">✈</div>
+      </div>
+      <span id="stick-label">滑动操控飞机</span>
+    </div>
+    <div class="throttle-zone" id="throttle-zone">
+      <span class="thr-label">油门</span>
+      <div class="thr-track" id="thr-track">
+        <div class="thr-fill" id="thr-fill"></div>
+        <div class="thr-knob" id="thr-knob"></div>
+      </div>
+      <span class="thr-pct" id="thr-pct">12%</span>
+    </div>
+    <div class="touch-buttons">
+      <button id="btn-brake" type="button">刹车</button>
+      <button id="btn-pause" type="button">暂停</button>
+    </div>
+  </div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
